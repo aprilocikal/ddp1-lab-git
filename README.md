@@ -18,11 +18,13 @@ Proyek ini dikembangkan dalam struktur *monorepo* untuk memenuhi **Tugas Akhir D
   - [3. Integrasi Moodle REST API (`services/moodle.py`)](#3-integrasi-moodle-rest-api-servicesmoodlepy)
   - [4. Penyimpanan Data JSON Lokal (`services/storage.py`)](#4-penyimpanan-data-json-lokal-servicesstoragepy)
   - [5. Daftar Router & Endpoint FastAPI (`routers/`)](#5-daftar-router--endpoint-fastapi-routers)
+  - [6. Utilitas Tambahan (`services/deadline.py`, `cache.py`, `ics.py`, `summary.py`)](#6-utilitas-tambahan-servicesdeadlinepy-cachepy-icspy-summarypy)
 - [Penjelasan Detail Fitur & Fungsi Frontend (`scele/`)](#penjelasan-detail-fitur--fungsi-frontend-scele)
   - [1. Halaman & Komponen Utama](#1-halaman--komponen-utama)
   - [2. Modul Utilitas (`scele/lib/`)](#2-modul-utilitas-scelelib)
   - [3. Next.js API Routes & Fitur Lanjutan](#3-nextjs-api-routes--fitur-lanjutan)
 - [Konfigurasi Environment Variables](#konfigurasi-environment-variables)
+- [Pengujian Otomatis (`tests/`)](#pengujian-otomatis-tests)
 - [Cara Instalasi & Menjalankan](#cara-instalasi--menjalankan)
 - [Deployment ke Vercel](#deployment-ke-vercel)
 
@@ -75,17 +77,36 @@ ddp1-lab-git/
 │   ├── cache.json           # Hash SHA-256 untuk deteksi perubahan nilai/tugas
 │   └── done_events.json     # Daftar tugas/event yang ditandai selesai oleh pengguna
 ├── services/
-│   ├── moodle.py            # Klien async Moodle Web Service REST API (dengan timeout & retry)
-│   └── storage.py           # Operasi baca/tulis file JSON lokal yang aman (asyncio.Lock)
+│   ├── moodle.py            # Klien async Moodle Web Service REST API (timeout, retry, cache)
+│   ├── storage.py           # Baca/tulis file JSON lokal dengan penulisan atomik (asyncio.Lock)
+│   ├── deadline.py          # Perhitungan sisa waktu & klasifikasi urgensi (dipakai semua endpoint)
+│   ├── cache.py             # Cache in-memory berdurasi (TTL) untuk respons Moodle
+│   ├── ics.py               # Penyusun berkas kalender .ics sesuai RFC 5545
+│   └── summary.py           # Ringkasan beban tugas (per urgensi, per mata kuliah, per hari)
 ├── routers/
 │   ├── auth.py              # Endpoint autentikasi SSO UI ke SCELE (/py/auth)
 │   ├── user.py              # Endpoint profil pengguna terbaru (/py/user)
 │   ├── grades.py            # Endpoint daftar mata kuliah & nilai (/py/grades)
-│   ├── events.py            # Endpoint deadline tugas mendatang (/py/events)
+│   ├── events.py            # Endpoint deadline tugas (/py/events & /py/events/ics)
+│   ├── summary.py           # Endpoint ringkasan beban tugas (/py/summary)
 │   ├── calendar.py          # Endpoint kalender akademik bulanan (/py/calendar)
 │   ├── courses.py           # Endpoint isi materi & modul per mata kuliah (/py/courses/{id}/contents)
 │   ├── completion.py        # Endpoint update status selesai aktivitas (/py/completion)
 │   └── storage_api.py       # REST API proxy untuk storage lokal (/storage/* & /py/storage/*)
+├── tests/                   # Pengujian otomatis (unittest bawaan Python, tanpa dependensi baru)
+│   ├── test_app.py          # Aplikasi bisa start, endpoint dasar, validasi parameter
+│   ├── test_deadline.py     # Batas waktu: 0 detik, 1 jam, 1 hari, 3 hari
+│   ├── test_events.py       # Label urgensi, urutan deadline, status selesai
+│   ├── test_calendar.py     # Validasi tahun/bulan & perataan event bulanan
+│   ├── test_ics.py          # Struktur, escape, dan pelipatan baris berkas .ics
+│   ├── test_summary.py      # Perhitungan ringkasan beban tugas
+│   ├── test_cache.py        # Kedaluwarsa TTL & batas entri cache
+│   ├── test_moodle_cache.py # Cache benar-benar menghemat request ke SCELE
+│   ├── test_storage.py      # Simpan/ambil user, hash SHA-256, done-event, logout
+│   ├── test_storage_atomic.py # File lama tetap utuh jika penulisan gagal
+│   ├── test_error_handling.py # Pesan error 500 tidak membocorkan detail internal
+│   ├── test_cli.py          # Pencarian matkul, filter deadline, peta nilai
+│   └── test_cors.py         # Origin CORS dari environment & preflight
 └── scele/                   # Aplikasi Frontend & PWA (Next.js 16 + React 19)
     ├── app/
     │   ├── page.js          # Halaman Login SSO UI
@@ -137,12 +158,20 @@ Aplikasi berbasis konsol/terminal untuk mengakses data SCELE langsung tanpa brow
 * **`menu_events(user)`**:
   Mengambil daftar tugas/deadline mendatang (`moodle.get_upcoming_events`), menghitung selisih waktu (*countdown* dalam hari atau jam dari `time.time()`), lalu menampilkan judul tugas, nama mata kuliah, sisa waktu, dan tipe modul.
 * **`main()`**:
-  Loop menu interaktif utama: otomatis mendeteksi sesi login yang sudah tersimpan di `data/users.json` dan menyediakan 5 opsi:
+  Loop menu interaktif utama: otomatis mendeteksi sesi login yang sudah tersimpan di `data/users.json` dan menyediakan 8 opsi:
   1. Login / Ganti Akun SSO UI
   2. Lihat Daftar Mata Kuliah & Nilai
   3. Lihat Deadline & Upcoming Tasks
-  4. Jalankan FastAPI Server (Port 8000) langsung dari CLI
-  5. Keluar
+  4. Cari Mata Kuliah (berdasarkan kata kunci pada nama panjang/pendek)
+  5. Deadline N Hari ke Depan (bawaan 7 hari, input divalidasi)
+  6. Hapus Sesi / Logout (token benar-benar dihapus dari `data/users.json`)
+  7. Jalankan FastAPI Server (Port 8000) langsung dari CLI
+  8. Keluar
+* **Fungsi bantu murni** (dipisah dari tampilan agar mudah dites):
+  - `cari_matkul(courses, kata_kunci)` — menyaring mata kuliah (case-insensitive, membuang `visible == 0`).
+  - `filter_deadline(events, hari, sekarang)` — mengambil tugas dalam rentang hari, terurut dari tenggat terdekat.
+  - `peta_nilai(grades_data)` — mengubah respons *grade overview* menjadi kamus `{courseid: nilai}`.
+  - `format_sisa_waktu(timestart, sekarang)` — teks sisa waktu + label urgensi.
 
 ---
 
@@ -164,6 +193,8 @@ Modul komunikasi *asynchronous* menggunakan `httpx.AsyncClient` ke server SCELE 
 | `get_monthly_events(token, year, month)` | `token`, `year`, `month` | Memanggil `core_calendar_get_calendar_monthly_view` untuk seluruh jadwal kalender dalam bulan tertentu. |
 | `get_course_contents(token, course_id)` | `token`, `course_id` | Memanggil `core_course_get_contents` untuk mengambil semua *section* mingguan, modul, file materi, dan tautan di dalam mata kuliah. |
 | `set_activity_completion(token, cmid, completed)` | `token`, `cmid`, `completed` | Memanggil `core_completion_update_activity_completion_status_manually` untuk menandai selesai (`1`) atau belum selesai (`0`) suatu aktivitas Moodle secara manual. |
+
+> **Cache**: semua fungsi *baca* di atas menyimpan hasilnya selama `MOODLE_CACHE_TTL` detik (bawaan 30, isi `0` untuk mematikan). Kirim `force_refresh=True` — atau `?refresh=1` dari HTTP — untuk memaksa data terbaru. Kunci cache memakai sidik SHA-256 token, jadi token asli tidak tersimpan di memori cache. `set_activity_completion` tidak pernah di-cache karena mengubah data, dan justru mengosongkan cache setelah berhasil.
 
 ---
 
@@ -219,13 +250,57 @@ Dokumentasi interaktif seluruh endpoint ini dapat dicoba langsung di **`http://l
     - Mengurutkan event dari deadline terdekat (`timestart` ascending).
 * **`GET /py/calendar?userId={id}&year={YYYY}&month={M}`** (`routers/calendar.py`)
   - **Fungsi**: Mengambil tampilan kalender bulanan SCELE, meratakan (*flatten*) struktur bersarang `weeks -> days -> events` menjadi satu list event datar lengkap dengan atribut urgensi untuk ditampilkan di widget kalender.
+  - **Validasi**: `year` dibatasi 2000–2100 dan `month` 1–12. Input di luar itu langsung dijawab `400` beserta pesan Bahasa Indonesia, tanpa meneruskan request ke SCELE.
 
-#### D. Storage API Proxy (`routers/storage_api.py`)
+#### D. Ekspor Kalender, Ringkasan, & Diagnostik
+* **`GET /py/events/ics?userId={id}&days=30&refresh=false`** (`routers/events.py`)
+  - **Fungsi**: Mengirim daftar deadline sebagai berkas **iCalendar (.ics)** dengan `Content-Disposition: attachment`, sehingga bisa langsung diimpor ke Google Calendar, Apple Calendar, atau Outlook.
+  - **Parameter**: `days` (1–365, bawaan 30) membatasi rentang hari ke depan; `hanya_belum_selesai` (bawaan `true`) menyertakan/menyembunyikan tugas yang sudah dicentang.
+  - **Detail format**: mengikuti RFC 5545 — pemisah baris `CRLF`, karakter khusus (`; , \` dan baris baru) di-escape, serta pelipatan baris maksimal 75 byte yang aman untuk teks non-ASCII.
+* **`GET /py/summary?userId={id}&days=7`** (`routers/summary.py`)
+  - **Fungsi**: Ringkasan beban tugas: jumlah per tingkat urgensi, jumlah per mata kuliah, tenggat terdekat, dan sebaran tugas harian selama `days` hari.
+  - **Catatan**: dihitung dari fungsi yang sama dengan `/py/events` (`ambil_semua_event`), jadi angkanya tidak mungkin berbeda dengan daftar tugas.
+* **`GET /py/cache`** (`main.py`)
+  - **Fungsi**: Diagnostik cache Moodle — TTL aktif, jumlah entri, serta hit/miss. Berguna saat demo untuk membuktikan cache bekerja.
+* **`?refresh=1`** pada `/py/events`, `/py/grades`, `/py/calendar`, `/py/courses/...`, dan `/py/user` memaksa pengambilan data terbaru dari SCELE (melewati cache).
+
+#### E. Storage API Proxy (`routers/storage_api.py`)
 Dipakai oleh frontend Next.js (`lib/storage.js`) saat berjalan dalam mode lokal (`STORAGE_MODE=python`), tersedia di prefix `/storage` dan `/py/storage`:
 * `POST /storage/users`, `GET /storage/users`, `GET /storage/users/{user_id}`
 * `POST /storage/subscriptions`, `GET /storage/subscriptions`, `GET /storage/subscriptions/{user_id}`, `DELETE /storage/subscriptions/{user_id}`
 * `POST /storage/cache`, `GET /storage/cache/{cache_key}`
 * `POST /storage/done-events`, `GET /storage/done-events/{user_id}`
+
+---
+
+### 6. Utilitas Tambahan (`services/deadline.py`, `cache.py`, `ics.py`, `summary.py`)
+
+Modul-modul kecil yang dipakai bersama oleh banyak endpoint:
+
+* **`services/deadline.py`** — satu sumber kebenaran untuk perhitungan waktu.
+  - `hitung_sisa_detik(timestart, sekarang)` → sisa detik (atau `None` jika event tidak punya jam mulai).
+  - `klasifikasi_urgensi(sisa_detik)` → `overdue` / `critical` (<24 jam) / `warning` (<3 hari) / `normal`.
+  - `format_sisa_waktu(sisa_detik)` → teks siap tampil ("Sudah lewat", "45 menit lagi", "7 jam lagi", "2 hari lagi").
+  - `ringkas_deadline(timestart, sekarang)` → gabungan semuanya dalam satu dictionary (`secondsLeft`, `hoursLeft`, `daysLeft`, `urgency`, `timeLeftText`).
+  - Dipakai oleh `routers/events.py`, `routers/calendar.py`, dan `cli.py`, sehingga label urgensi di web, kalender, dan terminal selalu identik.
+
+* **`services/cache.py`** — kelas `TTLCache`.
+  - Menyimpan hasil panggilan Moodle selama `MOODLE_CACHE_TTL` detik (bawaan 30) dengan batas 256 entri.
+  - Menyediakan statistik `hit` / `miss` / `hitRate` yang bisa dilihat di `GET /py/cache`.
+  - Waktu bisa diinjeksi (`jam_sekarang`) sehingga tes kedaluwarsa tidak perlu menunggu sungguhan.
+
+* **`services/ics.py`** — `buat_ics(events, ...)`.
+  - Menyusun berkas iCalendar sesuai RFC 5545: `CRLF`, escape `; , \` dan newline, pelipatan baris maksimal 75 byte per karakter (aman untuk emoji/aksen), serta `DTSTART`/`DTEND` dalam UTC.
+
+* **`services/summary.py`** — `ringkas_beban(events, sekarang, horizon_hari)`.
+  - Menghitung total tugas, yang sudah selesai, sebaran per urgensi, per mata kuliah (dengan tenggat terdekat), tenggat terdekat keseluruhan, dan beban harian.
+  - Tugas yang sudah dicentang selesai tidak dihitung sebagai beban.
+
+#### Pertahanan tambahan pada lapisan backend
+
+* **Penulisan atomik** (`services/storage.py`) — data ditulis ke file sementara, di-`fsync`, lalu dipindahkan dengan `os.replace()`. Kalau proses mati di tengah penulisan, `users.json` versi lama tetap utuh (dulu bisa tersisa setengah jadi dan seluruh data dianggap korup).
+* **Logging terpusat** (`main.py`) — format `waktu | level | modul | pesan`, level diatur lewat `LOG_LEVEL`. Setiap request dicatat lengkap dengan status dan durasi.
+* **Penanganan error global** (`main.py`) — error tak terduga dijawab `500` dengan pesan umum Bahasa Indonesia; stack trace hanya masuk log server agar detail internal tidak bocor ke pengguna.
 
 ---
 
@@ -276,6 +351,11 @@ Salin `.env.example` menjadi `.env`:
 SCELE_BASE_URL=https://scele.cs.ui.ac.id
 PORT=8000
 HOST=0.0.0.0
+
+# Opsional
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001
+MOODLE_CACHE_TTL=30   # detik; 0 = cache dimatikan
+LOG_LEVEL=INFO        # DEBUG | INFO | WARNING | ERROR
 ```
 
 ### 2. Frontend Next.js (`ddp1-lab-git/scele/.env.local`)
@@ -302,6 +382,39 @@ CRON_SECRET=random-string-rahasia
 # Opsional — Google Gemini AI (untuk fitur AI Chat)
 GOOGLE_GENERATIVE_AI_API_KEY=
 ```
+
+---
+
+## Pengujian Otomatis (`tests/`)
+
+Seluruh tes memakai **`unittest` bawaan Python**. Tidak ada paket tambahan yang perlu dipasang, jadi siapa pun yang sudah bisa menjalankan `python main.py` juga bisa menjalankan tesnya.
+
+```bash
+# dari root repositori
+python -m unittest discover -s tests -t . -v
+```
+
+Prinsip yang dipakai:
+
+* **Tanpa jaringan.** Semua panggilan ke SCELE dan penyimpanan diganti tiruan (`unittest.mock`), sehingga tes tetap jalan walau offline atau SCELE sedang down.
+* **Tidak menyentuh data asli.** Tes storage memakai folder sementara (`tempfile`) sendiri-sendiri.
+* **Tidak bergantung jam mesin.** Perhitungan waktu memakai parameter `sekarang` yang dioper eksplisit, bukan `time.time()` di dalam fungsi.
+
+| Berkas | Yang dijaga |
+| :--- | :--- |
+| `test_app.py` | Aplikasi bisa start, endpoint dasar benar, parameter wajib divalidasi |
+| `test_deadline.py` | Batas waktu: tepat 0 detik, 1 jam, 1 hari, 3 hari, sisa negatif |
+| `test_events.py` | Label urgensi, teks sisa waktu, urutan deadline, status selesai |
+| `test_calendar.py` | Tahun/bulan tidak valid ditolak sebelum memanggil SCELE, perataan event bulanan |
+| `test_ics.py` | Struktur `.ics`, escape karakter khusus, pelipatan baris 75 byte |
+| `test_summary.py` | Hitungan per urgensi/mata kuliah/hari, tenggat terdekat |
+| `test_cache.py` | Kedaluwarsa TTL, batas entri, statistik hit/miss |
+| `test_moodle_cache.py` | Cache benar-benar menghemat request, token tidak bocor, error tidak di-cache |
+| `test_storage.py` | Simpan/ambil user, hash SHA-256, done-event, logout |
+| `test_storage_atomic.py` | File lama utuh jika penulisan gagal, tidak ada sisa file `.tmp` |
+| `test_error_handling.py` | Error 500 memakai pesan umum; detail internal hanya di log |
+| `test_cli.py` | Pencarian mata kuliah, filter deadline, peta nilai |
+| `test_cors.py` | Parsing `CORS_ORIGINS`, header izin, preflight `OPTIONS` |
 
 ---
 

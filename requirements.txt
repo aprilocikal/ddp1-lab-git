@@ -1,3 +1,9 @@
-fastapi>=0.115.0
-uvicorn[standard]>=0.30.0
-httpx>=0.27.0
+# Dependensi backend Python — SCELE Notif (DDP 1 Fasilkom UI)
+# Pasang dengan: pip install -r requirements.txt
+fastapi>=0.115.0,<1.0
+uvicorn[standard]>=0.30.0,<1.0
+httpx>=0.27.0,<1.0
+
+# Catatan pengujian:
+#   Tes memakai unittest bawaan Python, jadi TIDAK perlu paket tambahan.
+#   FastAPI TestClient memerlukan httpx, yang sudah tercantum di atas.

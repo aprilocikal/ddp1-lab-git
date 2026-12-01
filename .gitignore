@@ -8,8 +8,15 @@ __pycache__/
 venv/
 ENV/
 data/*.json
+data/*.tmp
 !data/.gitkeep
+*.tmp
 .vscode/
+
+# Hasil pengujian
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Web Frontend (scele)
 scele/node_modules/
