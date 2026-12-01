@@ -21,8 +21,20 @@ async def calendar(
     year: int = Query(...),
     month: int = Query(...),
 ):
-    if not userId or not year or not month:
+    if not userId:
         return JSONResponse({"error": "Parameter tidak lengkap"}, status_code=400)
+
+    # Rentang tahun/bulan divalidasi manual (bukan lewat Query(ge=..., le=...))
+    # supaya pesan errornya berbahasa Indonesia dan seragam dengan endpoint lain.
+    # Tanpa ini, month=13 diteruskan ke Moodle dan berakhir sebagai error 500.
+    if not 2000 <= year <= 2100:
+        return JSONResponse(
+            {"error": "Tahun harus di antara 2000 dan 2100"}, status_code=400
+        )
+    if not 1 <= month <= 12:
+        return JSONResponse(
+            {"error": "Bulan harus di antara 1 dan 12"}, status_code=400
+        )
 
     try:
         user = await get_user(userId)
