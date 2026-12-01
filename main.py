@@ -3,8 +3,10 @@ FastAPI app entrypoint for SCELE Notif Python backend.
 All routes are mounted under the /py prefix and /storage prefix.
 """
 
+import logging
 import os
 import sys
+import time
 from pathlib import Path
 
 # Pastikan direktori ini selalu ada di sys.path agar import routers berjalan mulus
@@ -38,8 +40,34 @@ for _env_path in [
 ]:
     _load_env_file(_env_path)
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+
+def _level_log(nama: str | None) -> int:
+    """
+    Terjemahkan nama level dari environment variable LOG_LEVEL menjadi
+    konstanta logging. Nilai tak dikenal (mis. typo "INFOO") tidak membuat
+    aplikasi gagal start, cukup jatuh ke INFO.
+    """
+    if not nama:
+        return logging.INFO
+
+    level = getattr(logging, str(nama).strip().upper(), None)
+    return level if isinstance(level, int) else logging.INFO
+
+
+# Konfigurasi logging global: waktu | level | nama modul | pesan
+# basicConfig tidak melakukan apa-apa jika handler sudah ada (mis. saat uvicorn
+# --reload), sehingga log tidak tercetak dua kali.
+logging.basicConfig(
+    level=_level_log(os.getenv("LOG_LEVEL", "INFO")),
+    format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+    datefmt="%H:%M:%S",
+)
+
+logger = logging.getLogger("scele")
 
 from routers import (
     auth,
@@ -70,6 +98,51 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def log_setiap_request(request: Request, call_next):
+    """
+    Catat setiap request beserta status dan durasinya.
+
+    Berguna saat demo: kelihatan jelas endpoint mana yang lambat atau error,
+    tanpa harus menebak dari pesan di browser.
+    """
+    mulai = time.perf_counter()
+
+    try:
+        response = await call_next(request)
+    except Exception:
+        # Dicatat dulu di sini karena exception yang lolos dari router tidak
+        # lagi membawa informasi durasi.
+        logger.exception("GAGAL %s %s", request.method, request.url.path)
+        raise
+
+    durasi_ms = (time.perf_counter() - mulai) * 1000
+    logger.info(
+        "%s %s -> %s (%.1f ms)",
+        request.method,
+        request.url.path,
+        response.status_code,
+        durasi_ms,
+    )
+    return response
+
+
+@app.exception_handler(Exception)
+async def tangani_error_tak_terduga(request: Request, exc: Exception):
+    """
+    Jaring terakhir untuk error yang tidak tertangkap router.
+
+    Detail teknis (stack trace) hanya masuk ke log server. Yang dikirim ke
+    klien cukup pesan umum Bahasa Indonesia agar isi kode & path server tidak
+    bocor ke pengguna.
+    """
+    logger.exception("Error tak terduga di %s %s", request.method, request.url.path)
+    return JSONResponse(
+        {"error": "Terjadi kesalahan pada server. Silakan coba lagi."},
+        status_code=500,
+    )
 
 # Include all Moodle routers with /py prefix
 app.include_router(auth.router, prefix="/py", tags=["Auth"])
