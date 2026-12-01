@@ -3,12 +3,12 @@ GET /py/events?userId=xxx
 Mirror of app/api/events/route.js
 """
 
-import math
 import time
 
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
+from services.deadline import ringkas_deadline
 from services.moodle import get_upcoming_events
 from services.storage import get_user, get_done_events
 
@@ -34,26 +34,9 @@ async def events(userId: str = Query(...)):
 
         formatted = []
         for event in raw_events:
-            time_until = event.get("timestart", 0) - now
-            hours_left = math.floor(time_until / 3600)
-            days_left = math.floor(hours_left / 24)
-
-            urgency = "normal"
-            if time_until < 0:
-                urgency = "overdue"
-            elif hours_left < 24:
-                urgency = "critical"
-            elif days_left < 3:
-                urgency = "warning"
-
-            if time_until < 0:
-                time_left_text = "Sudah lewat"
-            elif hours_left < 1:
-                time_left_text = f"{math.floor(time_until / 60)} menit lagi"
-            elif hours_left < 24:
-                time_left_text = f"{hours_left} jam lagi"
-            else:
-                time_left_text = f"{days_left} hari lagi"
+            # Semua hitungan "berapa lama lagi" dan tingkat urgensi diserahkan
+            # ke services/deadline.py supaya hasilnya sama dengan CLI & kalender.
+            jadwal = ringkas_deadline(event.get("timestart"), now)
 
             course = event.get("course") or {}
             action = event.get("action") or None
@@ -72,9 +55,9 @@ async def events(userId: str = Query(...)):
                     "url": event.get("url") or (action.get("url") if action else None),
                     "action": action,
                     "instance": event.get("instance"),
-                    "urgency": urgency,
-                    "timeLeftText": time_left_text,
-                    "hoursLeft": max(0, hours_left),
+                    "urgency": jadwal["urgency"],
+                    "timeLeftText": jadwal["timeLeftText"],
+                    "hoursLeft": jadwal["hoursLeft"],
                     "isDone": bool(done_events.get(str(event.get("id")))),
                 }
             )

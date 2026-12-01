@@ -3,12 +3,12 @@ GET /py/calendar?userId=xxx&year=YYYY&month=M
 Mirror of app/api/calendar/route.js
 """
 
-import math
 import time
 
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
+from services.deadline import ringkas_deadline
 from services.moodle import get_monthly_events
 from services.storage import get_user
 
@@ -43,17 +43,9 @@ async def calendar(
         now = int(time.time())
         events = []
         for event in all_events:
-            time_until = event.get("timestart", 0) - now
-            hours_left = math.floor(time_until / 3600)
-            days_left = math.floor(hours_left / 24)
-
-            urgency = "normal"
-            if time_until < 0:
-                urgency = "overdue"
-            elif hours_left < 24:
-                urgency = "critical"
-            elif days_left < 3:
-                urgency = "warning"
+            # Hitungan urgensi memakai modul yang sama dengan /py/events
+            # sehingga warna badge di kalender konsisten dengan daftar tugas.
+            jadwal = ringkas_deadline(event.get("timestart"), now)
 
             course = event.get("course") or {}
             action = event.get("action") or None
@@ -72,7 +64,7 @@ async def calendar(
                     "url": event.get("url") or (action.get("url") if action else None),
                     "action": action,
                     "instance": event.get("instance"),
-                    "urgency": urgency,
+                    "urgency": jadwal["urgency"],
                 }
             )
 

@@ -7,6 +7,7 @@ import asyncio
 import getpass
 import sys
 from services import moodle, storage
+from services.deadline import ringkas_deadline
 
 
 async def menu_login():
@@ -75,13 +76,12 @@ async def menu_events(user):
         import time
         now = int(time.time())
         for idx, e in enumerate(events, start=1):
-            time_left = e.get("timestart", 0) - now
-            hours = time_left // 3600
-            days = hours // 24
-            time_str = f"{days} hari lagi" if days > 0 else f"{hours} jam lagi" if hours > 0 else "Sudah lewat"
+            # Sisa waktu & label urgensi memakai modul yang sama dengan
+            # endpoint /py/events, jadi tampilan CLI dan web tidak pernah beda.
+            jadwal = ringkas_deadline(e.get("timestart"), now)
             print(f"{idx}. {e.get('name')}")
             print(f"   Mata Kuliah: {e.get('course', {}).get('fullname', 'SCELE')}")
-            print(f"   Sisa Waktu : {time_str}")
+            print(f"   Sisa Waktu : {jadwal['timeLeftText']} ({jadwal['urgency']})")
             print(f"   Tipe Modul : {e.get('modulename', '-')}")
     except Exception as e:
         print(f"❌ Gagal mengambil data events: {e}")
