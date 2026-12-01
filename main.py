@@ -82,20 +82,46 @@ from routers import (
 )
 from services import moodle
 
+# ── Konfigurasi CORS ─────────────────────────────────────────────────────────
+# Origin yang diizinkan mengakses backend selama pengembangan. Bisa ditimpa
+# lewat environment CORS_ORIGINS (dipisah koma) — misalnya kalau port dev
+# Next.js diganti atau frontend diakses dari HP lewat IP lokal.
+ORIGIN_CORS_BAWAAN = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+]
+
+
+def _parse_cors_origins(mentah: str | None) -> list[str]:
+    """
+    Baca daftar origin dari environment.
+
+    Format: "http://localhost:3000,http://192.168.1.5:3000".
+    Spasi dan garis miring di akhir dibuang supaya tidak salah cocok, dan
+    nilai kosong/ngawur jatuh ke daftar bawaan agar aplikasi tetap jalan.
+    """
+    if not mentah or not str(mentah).strip():
+        return list(ORIGIN_CORS_BAWAAN)
+
+    hasil = [
+        origin.strip().rstrip("/")
+        for origin in str(mentah).split(",")
+        if origin.strip()
+    ]
+    return hasil or list(ORIGIN_CORS_BAWAAN)
+
+
 app = FastAPI(
     title="SCELE Notif Python Backend (DDP1)",
     description="Python backend untuk SCELE Notif — Moodle integration & storage",
     version="1.0.0",
 )
 
-# CORS — allow the Next.js dev server
+# CORS — allow the Next.js dev server (daftar origin bisa diatur lewat env)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3001",
-    ],
+    allow_origins=_parse_cors_origins(os.getenv("CORS_ORIGINS")),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
