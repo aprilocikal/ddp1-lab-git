@@ -90,6 +90,20 @@ class TestStorageJSON(unittest.TestCase):
         sesudah_batal = asyncio.run(storage.get_done_events("123"))
         self.assertNotIn("99", sesudah_batal)
 
+    def test_hapus_user_menghilangkan_data_dan_token(self):
+        """Logout harus benar-benar membuang user beserta tokennya."""
+        asyncio.run(storage.save_user("777", {"fullname": "Sari", "token": "rahasia"}))
+
+        berhasil = asyncio.run(storage.hapus_user("777"))
+
+        self.assertTrue(berhasil)
+        self.assertIsNone(asyncio.run(storage.get_user("777")))
+        # File di disk juga tidak boleh lagi menyimpan token tersebut
+        self.assertNotIn("rahasia", storage._USERS_FILE.read_text(encoding="utf-8"))
+
+    def test_hapus_user_tidak_ada_mengembalikan_false(self):
+        self.assertFalse(asyncio.run(storage.hapus_user("tidak-pernah-ada")))
+
 
 if __name__ == "__main__":
     unittest.main()

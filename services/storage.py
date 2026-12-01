@@ -92,6 +92,23 @@ async def get_all_users() -> dict:
         return _read_json(_USERS_FILE)
 
 
+async def hapus_user(user_id: str) -> bool:
+    """
+    Hapus satu pengguna beserta tokennya dari users.json.
+
+    Dipakai fitur logout di CLI supaya token yang tersimpan di perangkat benar
+    benar hilang, bukan hanya disembunyikan dari tampilan.
+    Mengembalikan True jika pengguna memang ada dan berhasil dihapus.
+    """
+    async with _lock:
+        users = _read_json(_USERS_FILE)
+        if user_id not in users:
+            return False
+        del users[user_id]
+        _write_json(_USERS_FILE, users)
+        return True
+
+
 # ---- Subscription Management ----
 
 async def save_subscription(user_id: str, subscription: Any) -> None:
