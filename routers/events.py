@@ -53,8 +53,13 @@ def susun_event(event: dict, done_events: dict, sekarang: int) -> dict:
     }
 
 
-async def _ambil_semua_event(user: dict, userId: str, refresh: bool) -> list[dict]:
-    """Ambil event dari Moodle + status selesai, lalu kembalikan versi terformat."""
+async def ambil_semua_event(user: dict, userId: str, refresh: bool) -> list[dict]:
+    """
+    Ambil event dari Moodle + status selesai, lalu kembalikan versi terformat.
+
+    Fungsi publik karena dipakai juga oleh endpoint /py/summary agar angka
+    ringkasan selalu berasal dari data yang sama dengan daftar tugas.
+    """
     data, done_events = await _gather_events_data(user["token"], userId, refresh)
 
     sekarang = int(time.time())
@@ -81,7 +86,7 @@ async def events(
             )
 
         return JSONResponse(
-            {"success": True, "events": await _ambil_semua_event(user, userId, refresh)}
+            {"success": True, "events": await ambil_semua_event(user, userId, refresh)}
         )
 
     except Exception as error:
@@ -119,7 +124,7 @@ async def events_ics(
                 {"error": "User tidak ditemukan. Silakan login ulang."}, status_code=404
             )
 
-        semua = await _ambil_semua_event(user, userId, refresh)
+        semua = await ambil_semua_event(user, userId, refresh)
 
         sekarang = int(time.time())
         batas_akhir = sekarang + days * 86_400

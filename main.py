@@ -77,6 +77,7 @@ from routers import (
     events,
     grades,
     storage_api,
+    summary,
     user,
 )
 from services import moodle
@@ -153,6 +154,7 @@ app.include_router(courses.router, prefix="/py", tags=["Courses"])
 app.include_router(calendar.router, prefix="/py", tags=["Calendar"])
 app.include_router(completion.router, prefix="/py", tags=["Completion"])
 app.include_router(user.router, prefix="/py", tags=["User"])
+app.include_router(summary.router, prefix="/py", tags=["Summary"])
 
 # Include Storage API for Next.js storage.js integration
 app.include_router(storage_api.router, prefix="/storage", tags=["Storage"])
@@ -168,11 +170,14 @@ async def root():
         "endpoints": [
             "/py/auth",
             "/py/events",
+            "/py/events/ics",
+            "/py/summary",
             "/py/grades",
             "/py/courses/{courseId}/contents",
             "/py/calendar",
             "/py/completion",
             "/py/user",
+            "/py/cache",
             "/storage/users",
             "/storage/subscriptions",
             "/storage/done-events",
