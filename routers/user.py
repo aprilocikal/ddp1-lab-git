@@ -13,7 +13,10 @@ router = APIRouter()
 
 
 @router.get("/user")
-async def user(userId: str = Query(...)):
+async def user(
+    userId: str = Query(...),
+    refresh: bool = Query(False, description="Lewati cache dan ambil data terbaru"),
+):
     if not userId:
         return JSONResponse({"error": "userId diperlukan"}, status_code=400)
 
@@ -24,7 +27,7 @@ async def user(userId: str = Query(...)):
                 {"error": "User tidak ditemukan atau token tidak valid"}, status_code=404
             )
 
-        site_info = await get_site_info(user_data["token"])
+        site_info = await get_site_info(user_data["token"], force_refresh=refresh)
 
         return JSONResponse(
             {

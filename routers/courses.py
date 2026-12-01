@@ -30,6 +30,7 @@ MOD_ICONS = {
 async def course_contents(
     courseId: str = Path(...),
     userId: str = Query(...),
+    refresh: bool = Query(False, description="Lewati cache dan ambil data terbaru"),
 ):
     if not userId:
         return JSONResponse({"error": "userId diperlukan"}, status_code=400)
@@ -39,7 +40,9 @@ async def course_contents(
         if not user:
             return JSONResponse({"error": "User tidak ditemukan"}, status_code=404)
 
-        sections = await get_course_contents(user["token"], courseId)
+        sections = await get_course_contents(
+            user["token"], courseId, force_refresh=refresh
+        )
 
         cleaned = []
         for section in (sections or []):

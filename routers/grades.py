@@ -15,7 +15,10 @@ router = APIRouter()
 
 
 @router.get("/grades")
-async def grades(userId: str = Query(...)):
+async def grades(
+    userId: str = Query(...),
+    refresh: bool = Query(False, description="Lewati cache dan ambil data terbaru"),
+):
     if not userId:
         return JSONResponse({"error": "userId diperlukan"}, status_code=400)
 
@@ -28,8 +31,8 @@ async def grades(userId: str = Query(...)):
 
         token = user["token"]
         courses_list, grades_data = await asyncio.gather(
-            get_courses(token, userId),
-            get_grades(token, userId),
+            get_courses(token, userId, force_refresh=refresh),
+            get_grades(token, userId, force_refresh=refresh),
         )
 
         # Map grades by courseId

@@ -16,7 +16,10 @@ router = APIRouter()
 
 
 @router.get("/events")
-async def events(userId: str = Query(...)):
+async def events(
+    userId: str = Query(...),
+    refresh: bool = Query(False, description="Lewati cache dan ambil data terbaru"),
+):
     if not userId:
         return JSONResponse({"error": "userId diperlukan"}, status_code=400)
 
@@ -27,7 +30,7 @@ async def events(userId: str = Query(...)):
                 {"error": "User tidak ditemukan. Silakan login ulang."}, status_code=404
             )
 
-        data, done_events = await _gather_events_data(user["token"], userId)
+        data, done_events = await _gather_events_data(user["token"], userId, refresh)
 
         now = int(time.time())
         raw_events = data.get("events", []) if isinstance(data, dict) else []
@@ -73,9 +76,16 @@ async def events(userId: str = Query(...)):
         )
 
 
-async def _gather_events_data(token: str, user_id: str):
+async def _gather_events_data(token: str, user_id: str, force_refresh: bool = False):
+    """
+    Ambil data Moodle dan status "selesai" secara paralel.
+
+    force_refresh diteruskan ke Moodle supaya tombol Refresh di dashboard
+    benar-benar melewati cache, bukan mengembalikan data lama.
+    """
     import asyncio
+
     return await asyncio.gather(
-        get_upcoming_events(token),
+        get_upcoming_events(token, force_refresh=force_refresh),
         get_done_events(user_id),
     )

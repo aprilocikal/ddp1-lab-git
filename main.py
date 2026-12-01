@@ -79,6 +79,7 @@ from routers import (
     storage_api,
     user,
 )
+from services import moodle
 
 app = FastAPI(
     title="SCELE Notif Python Backend (DDP1)",
@@ -182,3 +183,15 @@ async def root():
 @app.get("/py/health")
 async def health():
     return {"status": "ok", "service": "scele-notif-python-ddp1"}
+
+
+@app.get("/py/cache")
+async def cache_status():
+    """
+    Diagnostik cache panggilan Moodle.
+
+    Menampilkan lama cache, jumlah entri tersimpan, serta berapa kali cache
+    berhasil dipakai (hit) dibanding harus memanggil SCELE lagi (miss).
+    Berguna saat demo untuk membuktikan cache benar-benar bekerja.
+    """
+    return {"success": True, "cache": moodle.cache_info()}

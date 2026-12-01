@@ -20,6 +20,7 @@ async def calendar(
     userId: str = Query(...),
     year: int = Query(...),
     month: int = Query(...),
+    refresh: bool = Query(False, description="Lewati cache dan ambil data terbaru"),
 ):
     if not userId:
         return JSONResponse({"error": "Parameter tidak lengkap"}, status_code=400)
@@ -41,7 +42,7 @@ async def calendar(
         if not user:
             return JSONResponse({"error": "User tidak ditemukan"}, status_code=404)
 
-        data = await get_monthly_events(user["token"], year, month)
+        data = await get_monthly_events(user["token"], year, month, force_refresh=refresh)
 
         # Extract all events from the weekly view structure
         all_events: list = []
