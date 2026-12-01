@@ -7,6 +7,7 @@ import asyncio
 import hashlib
 import json
 import os
+import tempfile
 from pathlib import Path
 from typing import Any, Optional
 
@@ -34,9 +35,41 @@ def _read_json(path: Path) -> dict:
 
 
 def _write_json(path: Path, data: dict) -> None:
-    """Write a dict to a JSON file (pretty-printed)."""
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    """
+    Write a dict to a JSON file secara ATOMIK.
+
+    Data ditulis lebih dulu ke file sementara di folder yang sama, di-flush lalu
+    di-fsync (dipaksa benar-benar sampai ke disk), baru setelah itu dipindahkan
+    menimpa file asli memakai os.replace().
+
+    Alasannya: kalau proses mati / listrik padam di tengah penulisan langsung,
+    users.json bisa tersisa setengah jadi dan seluruh data user hilang karena
+    _read_json menganggapnya korup. Dengan cara ini file asli tetap utuh sampai
+    versi barunya selesai ditulis.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    # File sementara harus berada di folder yang sama agar os.replace() tidak
+    # melewati batas filesystem (yang membuat pemindahan tidak lagi atomik).
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
+    )
+
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            json.dump(data, file, ensure_ascii=False, indent=2)
+            file.flush()
+            os.fsync(file.fileno())
+
+        os.replace(tmp_name, path)
+    except BaseException:
+        # Kalau gagal di tengah jalan, buang file sementara supaya folder data
+        # tidak penuh sampah dan file asli tetap seperti sebelumnya.
+        try:
+            os.unlink(tmp_name)
+        except FileNotFoundError:
+            pass
+        raise
 
 
 # ---- User Management ----
