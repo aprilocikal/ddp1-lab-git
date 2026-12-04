@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import FocusWidget from '../components/FocusWidget';
 import ExportCalendarButton from '../components/ExportCalendarButton';
+import StudyPlannerWidget from '../components/StudyPlannerWidget';
 import CourseCard from '../components/CourseCard';
 import EventCard from '../components/EventCard';
 import CalendarWidget from '../components/CalendarWidget';
@@ -91,7 +92,7 @@ function DashboardContent() {
   // Initialize active tab from URL query param (e.g., /dashboard?tab=events)
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['grades', 'events', 'calendar', 'notes'].includes(tabParam)) {
+    if (tabParam && ['grades', 'events', 'planner', 'calendar', 'notes'].includes(tabParam)) {
       setActiveTab(tabParam);
     }
   }, [searchParams]);
@@ -370,6 +371,7 @@ function DashboardContent() {
             tabs={[
               { key: 'grades', label: courseCount ? `Courses (${courseCount})` : 'Courses' },
               { key: 'events', label: eventCount ? `Assignments (${eventCount})` : 'Assignments' },
+              { key: 'planner', label: 'Planner' },
               { key: 'calendar', label: 'Calendar' },
               { key: 'notes', label: 'Notes' },
             ]}
@@ -418,6 +420,11 @@ function DashboardContent() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Planner Tab */}
+          <div style={{ display: activeTab === 'planner' ? 'block' : 'none' }} className="stagger-item">
+            <StudyPlannerWidget events={events} loading={loading} />
           </div>
 
           {/* Calendar Tab */}
