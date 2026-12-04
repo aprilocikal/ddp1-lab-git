@@ -107,3 +107,26 @@ export function buatIcs(
   // RFC 5545 memakai CRLF, bukan LF biasa.
   return baris.map(lipatBaris).join(CRLF) + CRLF;
 }
+
+export function pilihEventIcs(
+  events,
+  { hari = 30, sertakanSelesai = false, sekarang = new Date() } = {}
+) {
+  const rentang = Number(hari);
+  if (!Number.isFinite(rentang) || rentang < 1) return [];
+
+  const awal = Math.floor(sekarang.getTime() / 1000);
+  const akhir = awal + rentang * 86_400;
+
+  // Hanya deadline dalam rentang yang diekspor. Tugas selesai dibuang
+  // secara default, kecuali pengguna memilih untuk menyertakannya.
+  return (Array.isArray(events) ? events : [])
+    .filter((event) => {
+      const waktu = Number(event?.timestart);
+      return Number.isFinite(waktu) &&
+        waktu >= awal &&
+        waktu <= akhir &&
+        (sertakanSelesai || !event.isDone);
+    })
+    .sort((a, b) => Number(a.timestart) - Number(b.timestart));
+}

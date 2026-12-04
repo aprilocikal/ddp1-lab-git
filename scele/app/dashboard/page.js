@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import FocusWidget from '../components/FocusWidget';
+import ExportCalendarButton from '../components/ExportCalendarButton';
 import CourseCard from '../components/CourseCard';
 import EventCard from '../components/EventCard';
 import CalendarWidget from '../components/CalendarWidget';
@@ -421,6 +422,7 @@ function DashboardContent() {
 
           {/* Calendar Tab */}
           <div style={{ display: activeTab === 'calendar' ? 'block' : 'none' }} className="stagger-item">
+            <ExportCalendarButton events={events} />
             <CalendarWidget userId={user.userId} />
           </div>
 

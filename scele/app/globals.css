@@ -3024,3 +3024,80 @@ a:hover {
   }
 }
 
+/* --- Ekspor Kalender --- */
+.export-calendar {
+  margin-bottom: 1rem;
+  padding: 0.875rem;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.export-calendar-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.export-calendar-field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.export-calendar-field select {
+  padding: 0.45rem 1.75rem 0.45rem 0.6rem;
+  color: var(--text-primary);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.export-calendar-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.export-calendar-check input {
+  accent-color: var(--accent-blue);
+}
+
+.export-calendar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  padding: 0.5rem 0.75rem;
+  color: #fff;
+  background: var(--accent-blue);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.export-calendar-message {
+  margin-top: 0.625rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 480px) {
+  .export-calendar-button {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+}
+

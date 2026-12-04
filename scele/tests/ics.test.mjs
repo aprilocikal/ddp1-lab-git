@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BATAS_BARIS, buatIcs } from '../lib/ics.mjs';
+import { BATAS_BARIS, buatIcs, pilihEventIcs } from '../lib/ics.mjs';
 
 const SEKARANG = new Date('2026-12-01T08:00:00.000Z');
 const encoder = new TextEncoder();
@@ -67,4 +67,33 @@ test('semua baris maksimal 75 byte dan Unicode tidak rusak', () => {
 
   const tanpaLipat = isi.replace(/\r\n /g, '');
   assert.ok(tanpaLipat.includes(`SUMMARY:[DDP 1] ${nama}`));
+});
+
+test('filter ekspor membuang event lewat, selesai, dan di luar rentang', () => {
+  const sekarang = new Date('2026-12-01T08:00:00.000Z');
+  const epoch = (tanggal) => Date.parse(tanggal) / 1000;
+  const events = [
+    event({ id: 1, timestart: epoch('2026-11-30T09:00:00Z') }),
+    event({ id: 2, timestart: epoch('2026-12-02T09:00:00Z'), isDone: true }),
+    event({ id: 3, timestart: epoch('2026-12-03T09:00:00Z') }),
+    event({ id: 4, timestart: epoch('2026-12-20T09:00:00Z') }),
+    event({ id: 5, timestart: null }),
+  ];
+
+  assert.deepEqual(
+    pilihEventIcs(events, { hari: 7, sekarang }).map((item) => item.id),
+    [3]
+  );
+  assert.deepEqual(
+    pilihEventIcs(events, {
+      hari: 7,
+      sertakanSelesai: true,
+      sekarang,
+    }).map((item) => item.id),
+    [2, 3]
+  );
+  assert.deepEqual(
+    pilihEventIcs(events, { hari: 30, sekarang }).map((item) => item.id),
+    [3, 4]
+  );
 });
