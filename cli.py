@@ -112,14 +112,17 @@ async def menu_login():
 async def menu_courses(user):
     print(f"\n--- DAFTAR MATA KULIAH ({user['fullname']}) ---")
     try:
-        courses = await moodle.get_courses(user["token"], user["userId"])
+        semua_courses = await moodle.get_courses(user["token"], user["userId"])
+
+        # Saring mata kuliah tersembunyi sejak awal agar jumlah total dan
+        # nomor urut benar-benar sesuai dengan daftar yang tampil di terminal.
+        courses = [c for c in semua_courses if c.get("visible") != 0]
+
         grades_data = await moodle.get_grades(user["token"], user["userId"])
         grade_map = peta_nilai(grades_data)
 
         print(f"Total: {len(courses)} mata kuliah ditemukan\n")
         for idx, c in enumerate(courses, start=1):
-            if c.get("visible") == 0:
-                continue
             grade = grade_map.get(c["id"], "Belum ada nilai")
             progress = c.get("progress")
             prog_str = f"{progress}%" if progress is not None else "-"
