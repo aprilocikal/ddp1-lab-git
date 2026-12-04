@@ -211,6 +211,62 @@ async def menu_deadline_hari(user):
         print(f"❌ Gagal mengambil data deadline: {e}")
 
 
+async def menu_ekspor_ics(user):
+    """Simpan deadline dalam rentang N hari sebagai berkas iCalendar."""
+    import time
+    from pathlib import Path
+
+    from services.ics import buat_ics
+
+    jawaban = input("\nEkspor deadline berapa hari ke depan? [30]: ").strip()
+    try:
+        hari = int(jawaban) if jawaban else 30
+    except ValueError:
+        print("⚠️  Masukan harus berupa angka.")
+        return
+
+    if not 1 <= hari <= 365:
+        print("⚠️  Jumlah hari harus antara 1 sampai 365.")
+        return
+
+    try:
+        events_data = await moodle.get_upcoming_events(user["token"])
+        sekarang = int(time.time())
+        terpilih = filter_deadline(
+            events_data.get("events", []), hari, sekarang
+        )
+
+        if not terpilih:
+            print(f"\n🎉 Tidak ada deadline dalam {hari} hari ke depan.")
+            return
+
+        # buat_ics membaca courseName, sedangkan respons Moodle memakai
+        # objek course. Salin event sambil menambahkan nama mata kuliahnya.
+        events = [
+            {
+                **event,
+                "courseName": (event.get("course") or {}).get(
+                    "fullname", "SCELE"
+                ),
+            }
+            for event in terpilih
+        ]
+
+        isi = buat_ics(
+            events, nama_kalender="Deadline SCELE Notif", sekarang=sekarang
+        )
+        nama_file = Path.cwd() / time.strftime(
+            "scele-deadline-%Y%m%d-%H%M%S.ics", time.localtime(sekarang)
+        )
+
+        # write_bytes menjaga pemisah baris CRLF sesuai standar iCalendar,
+        # termasuk saat program dijalankan di Windows.
+        nama_file.write_bytes(isi.encode("utf-8"))
+        print(f"\n✅ {len(events)} deadline berhasil diekspor ke:\n{nama_file}")
+    except Exception as e:
+        print(f"❌ Gagal mengekspor deadline: {e}")
+
+
 async def menu_logout(user):
     """
     Hapus sesi yang tersimpan di perangkat ini.
@@ -253,9 +309,10 @@ async def main():
         print("5. Deadline N Hari ke Depan")
         print("6. Hapus Sesi (Logout)")
         print("7. Jalankan FastAPI Server (Port 8000)")
-        print("8. Keluar")
+        print("8. Ekspor Deadline ke Kalender (.ics)")
+        print("9. Keluar")
 
-        choice = input("\nPilih menu (1-8): ").strip()
+        choice = input("\nPilih menu (1-9): ").strip()
 
         if choice == "1":
             new_user = await menu_login()
@@ -292,6 +349,11 @@ async def main():
             import uvicorn
             uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=False)
         elif choice == "8":
+            if not active_user:
+                print("⚠️  Silakan login terlebih dahulu (Pilihan 1)")
+            else:
+                await menu_ekspor_ics(active_user)
+        elif choice == "9":
             print("\nSampai jumpa! Semangat tugas akhirnya! 👋")
             break
         else:

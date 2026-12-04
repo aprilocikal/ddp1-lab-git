@@ -158,7 +158,7 @@ Aplikasi berbasis konsol/terminal untuk mengakses data SCELE langsung tanpa brow
 * **`menu_events(user)`**:
   Mengambil daftar tugas/deadline mendatang (`moodle.get_upcoming_events`), menghitung selisih waktu (*countdown* dalam hari atau jam dari `time.time()`), lalu menampilkan judul tugas, nama mata kuliah, sisa waktu, dan tipe modul.
 * **`main()`**:
-  Loop menu interaktif utama: otomatis mendeteksi sesi login yang sudah tersimpan di `data/users.json` dan menyediakan 8 opsi:
+  Loop menu interaktif utama: otomatis mendeteksi sesi login yang sudah tersimpan di `data/users.json` dan menyediakan 9 opsi:
   1. Login / Ganti Akun SSO UI
   2. Lihat Daftar Mata Kuliah & Nilai
   3. Lihat Deadline & Upcoming Tasks
@@ -166,7 +166,8 @@ Aplikasi berbasis konsol/terminal untuk mengakses data SCELE langsung tanpa brow
   5. Deadline N Hari ke Depan (bawaan 7 hari, input divalidasi)
   6. Hapus Sesi / Logout (token benar-benar dihapus dari `data/users.json`)
   7. Jalankan FastAPI Server (Port 8000) langsung dari CLI
-  8. Keluar
+  8. Ekspor Deadline ke Kalender (.ics) dalam rentang 1–365 hari
+  9. Keluar
 * **Fungsi bantu murni** (dipisah dari tampilan agar mudah dites):
   - `cari_matkul(courses, kata_kunci)` — menyaring mata kuliah (case-insensitive, membuang `visible == 0`).
   - `filter_deadline(events, hari, sekarang)` — mengambil tugas dalam rentang hari, terurut dari tenggat terdekat.
