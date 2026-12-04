@@ -428,7 +428,7 @@ function DashboardContent() {
 
           {/* Notes Tab */}
           <div style={{ display: activeTab === 'notes' ? 'block' : 'none' }} className="stagger-item">
-            <NotesWidget />
+            <NotesWidget userId={user.userId} />
           </div>
         </div>
 

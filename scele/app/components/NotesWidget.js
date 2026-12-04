@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Plus, X, Trash2, Pin, PinOff, Search, StickyNote } from 'lucide-react';
+import { loadNotes, saveNotes } from '@/lib/notes.mjs';
 
 const NOTE_COLORS = [
   { name: 'default', bg: 'rgba(255,255,255,0.06)', border: 'rgba(255,255,255,0.1)' },
@@ -12,21 +13,8 @@ const NOTE_COLORS = [
   { name: 'rose',    bg: 'rgba(244,63,94,0.12)',   border: 'rgba(244,63,94,0.25)' },
 ];
 
-const STORAGE_KEY = 'scele_notes';
-
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
-
-function loadNotes() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
-}
-
-function saveNotes(notes) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); } catch { /* ignore */ }
 }
 
 function formatDate(ts) {
@@ -50,24 +38,33 @@ function formatDate(ts) {
  *   • Search/filter
  *   • Persisted in localStorage
  */
-export default function NotesWidget() {
+export default function NotesWidget({ userId }) {
   const [notes, setNotes] = useState([]);
   const [editingNote, setEditingNote] = useState(null); // null = list view, object = editing
   const [searchQuery, setSearchQuery] = useState('');
   const titleRef = useRef(null);
   const contentRef = useRef(null);
+  const skipNextSave = useRef(true);
 
-  // Load from localStorage on mount
+  // Saat akun berganti, tutup editor dan reset pencarian agar isi akun
+  // sebelumnya tidak terlihat. Data lama dimigrasikan oleh loadNotes().
   useEffect(() => {
-    setNotes(loadNotes());
-  }, []);
+    skipNextSave.current = true;
+    setEditingNote(null);
+    setSearchQuery('');
+    setNotes(loadNotes(localStorage, userId));
+  }, [userId]);
 
-  // Persist whenever notes change
+  // Lewati penyimpanan pada render ketika data akun baru sedang dimuat.
+  // Ini mencegah state awal atau catatan akun lama menimpa key akun aktif.
   useEffect(() => {
-    if (notes.length > 0 || localStorage.getItem(STORAGE_KEY)) {
-      saveNotes(notes);
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      return;
     }
-  }, [notes]);
+
+    saveNotes(localStorage, userId, notes);
+  }, [notes, userId]);
 
   // ── CRUD ──────────────────────────────────────────────
   function createNote() {
