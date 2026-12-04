@@ -70,6 +70,13 @@ export default function LoginPage() {
         localStorage.removeItem('scele_user');
         sessionStorage.setItem('scele_user', JSON.stringify(data.user));
       }
+
+      // Cache akademik berkaitan dengan akun yang sedang login. Hapus data
+      // akun sebelumnya agar dashboard tidak menampilkan mata kuliah,
+      // deadline, atau ID notifikasi lama ketika pengguna berganti akun.
+      localStorage.removeItem('scele_courses');
+      localStorage.removeItem('scele_events');
+      localStorage.removeItem('scele_known_event_ids');
       
       // Redirect ke dashboard
       router.push('/dashboard');
