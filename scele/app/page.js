@@ -60,10 +60,14 @@ export default function LoginPage() {
         throw new Error(data.error || 'Login gagal');
       }
 
-      // Simpan user info berdasarkan preferensi "Ingat Saya"
+      // Simpan sesi hanya di storage yang dipilih. Hapus salinan lama dari
+      // storage lainnya agar pilihan "Remember me" selalu menggantikan sesi
+      // sebelumnya, bukan meninggalkan dua sesi yang bisa saling menimpa.
       if (rememberMe) {
+        sessionStorage.removeItem('scele_user');
         localStorage.setItem('scele_user', JSON.stringify(data.user));
       } else {
+        localStorage.removeItem('scele_user');
         sessionStorage.setItem('scele_user', JSON.stringify(data.user));
       }
       
