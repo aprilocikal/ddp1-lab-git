@@ -2764,3 +2764,263 @@ a:hover {
   }
 }
 
+/* --- Fokus Hari Ini --- */
+.focus-widget {
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.focus-header,
+.focus-heading,
+.focus-link,
+.focus-chart h3 {
+  display: flex;
+  align-items: center;
+}
+
+.focus-header {
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.focus-heading {
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.focus-heading-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  color: white;
+  background: var(--gradient-primary);
+  border-radius: var(--radius-md);
+}
+
+.focus-heading h2 {
+  font-size: 1rem;
+}
+
+.focus-heading p {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.focus-link {
+  gap: 0.25rem;
+  padding: 0.35rem;
+  color: var(--accent-blue);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.focus-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.625rem;
+  margin-bottom: 1.25rem;
+}
+
+.focus-stat {
+  padding: 0.75rem 0.5rem;
+  text-align: center;
+  background: #f1f5f9;
+  border-radius: var(--radius-md);
+}
+
+.focus-stat strong,
+.focus-stat span {
+  display: block;
+}
+
+.focus-stat strong {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.focus-stat span {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+.focus-stat--danger {
+  color: var(--accent-rose);
+  background: rgba(244, 63, 94, 0.09);
+}
+
+.focus-content {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.focus-content h3 {
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.focus-list {
+  list-style: none;
+}
+
+.focus-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.focus-list li:last-child {
+  border-bottom: 0;
+}
+
+.focus-priority-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  background: var(--accent-blue);
+  border-radius: 50%;
+}
+
+.focus-priority-dot.urgency-overdue,
+.focus-priority-dot.urgency-critical {
+  background: var(--accent-rose);
+}
+
+.focus-priority-dot.urgency-warning {
+  background: var(--accent-amber);
+}
+
+.focus-task {
+  flex: 1;
+  min-width: 0;
+}
+
+.focus-task strong,
+.focus-task span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-task strong {
+  font-size: 0.8125rem;
+}
+
+.focus-task span,
+.focus-task-time {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+.focus-task-time {
+  max-width: 100px;
+  text-align: right;
+}
+
+.focus-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0;
+  color: var(--accent-emerald);
+  font-size: 0.8125rem;
+}
+
+.focus-chart-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.375rem;
+  height: 130px;
+}
+
+.focus-chart-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.focus-chart-count,
+.focus-chart-label {
+  color: var(--text-muted);
+  font-size: 0.625rem;
+}
+
+.focus-chart-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  flex: 1;
+  overflow: hidden;
+  background: #f1f5f9;
+  border-radius: var(--radius-full);
+}
+
+.focus-chart-bar {
+  width: 100%;
+  min-height: 6px;
+  background: var(--gradient-primary);
+  border-radius: var(--radius-full);
+}
+
+.focus-chart-bar--empty {
+  height: 4px !important;
+  min-height: 0;
+  background: #e2e8f0;
+}
+
+.focus-loading-title {
+  width: 45%;
+  height: 40px;
+  margin-bottom: 1rem;
+}
+
+.focus-loading-stats {
+  height: 72px;
+  margin-bottom: 1rem;
+}
+
+.focus-loading-content {
+  height: 140px;
+}
+
+@media (min-width: 768px) {
+  .focus-content {
+    grid-template-columns: 1.2fr 1fr;
+    gap: 2rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .focus-widget {
+    padding: 1rem;
+  }
+
+  .focus-header {
+    gap: 0.5rem;
+  }
+
+  .focus-heading-icon {
+    width: 36px;
+    height: 36px;
+  }
+}
+

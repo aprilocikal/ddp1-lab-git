@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import FocusWidget from '../components/FocusWidget';
 import CourseCard from '../components/CourseCard';
 import EventCard from '../components/EventCard';
 import CalendarWidget from '../components/CalendarWidget';
@@ -351,6 +352,15 @@ function DashboardContent() {
         {/* Notification Banner */}
         <div className="stagger-item">
           <NotificationBanner userId={user.userId} />
+        </div>
+
+        {/* Ringkasan dihitung dari events yang sudah ada, tanpa request baru */}
+        <div className="stagger-item">
+          <FocusWidget
+            events={events}
+            loading={loading}
+            onLihatSemua={() => setActiveTab('events')}
+          />
         </div>
 
         {/* Tabs — iPhone Camera-style bubble selector */}
