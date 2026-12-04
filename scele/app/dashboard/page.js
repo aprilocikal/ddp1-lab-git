@@ -101,7 +101,23 @@ function DashboardContent() {
       return;
     }
 
-    const userData = JSON.parse(storedUser);
+    // Data browser bisa rusak atau berasal dari versi aplikasi sebelumnya.
+    // Tangani JSON yang tidak valid dan pastikan sesi memiliki userId agar
+    // dashboard tidak crash, lalu arahkan pengguna untuk login ulang.
+    let userData;
+    try {
+      userData = JSON.parse(storedUser);
+    } catch {
+      userData = null;
+    }
+
+    if (!userData?.userId) {
+      localStorage.removeItem('scele_user');
+      sessionStorage.removeItem('scele_user');
+      router.replace('/');
+      return;
+    }
+
     setUser(userData);
 
     // ── Step 1: Instantly hydrate from cache ──────────────────────────────
