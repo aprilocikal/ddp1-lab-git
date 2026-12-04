@@ -49,6 +49,24 @@ class TestStorageJSON(unittest.TestCase):
 
         self.assertEqual(storage._read_json(storage._CACHE_FILE), {})
 
+    def test_json_valid_tapi_bukan_dict_dibaca_sebagai_dict_kosong(self):
+        """JSON seperti [], null, string, dan angka tidak boleh lolos."""
+        for isi in ("[]", "null", '"teks"', "123"):
+            with self.subTest(isi=isi):
+                storage._CACHE_FILE.write_text(isi, encoding="utf-8")
+
+                self.assertEqual(storage._read_json(storage._CACHE_FILE), {})
+
+    def test_save_user_pulih_dari_file_json_bukan_dict(self):
+        """File users.json berisi [] tidak boleh membuat save_user crash."""
+        storage._USERS_FILE.write_text("[]", encoding="utf-8")
+
+        asyncio.run(storage.save_user("123", {"fullname": "Budi"}))
+        hasil = asyncio.run(storage.get_user("123"))
+
+        self.assertIsNotNone(hasil)
+        self.assertEqual(hasil["fullname"], "Budi")
+
     def test_simpan_dan_ambil_user(self):
         """save_user lalu get_user harus mengembalikan data yang sama."""
         asyncio.run(storage.save_user("123", {"fullname": "Budi"}))

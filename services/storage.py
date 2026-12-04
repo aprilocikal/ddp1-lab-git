@@ -29,7 +29,12 @@ def _read_json(path: Path) -> dict:
     """Read a JSON file; return empty dict if missing or malformed."""
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+
+            # Seluruh file storage aplikasi harus berbentuk dictionary. JSON
+            # seperti [], null, atau "teks" memang valid, tetapi tidak bisa
+            # diolah sebagai data user/subscription dan harus dianggap kosong.
+            return data if isinstance(data, dict) else {}
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
