@@ -347,52 +347,52 @@ function DashboardContent() {
 
   return (
     <div style={{ background: '#f8fafc', minHeight: '100vh', paddingBottom: '3rem' }}>
-      <div className="container dashboard">
-        {/* Hero Header Card */}
-        <div className="hero-header stagger-item">
-          <div className="hero-header-bg" />
-          <div className="hero-header-content">
-            <div className="hero-avatar">
-              {user.userpictureurl ? (
-                <img src={user.userpictureurl} alt={cleanName} referrerPolicy="no-referrer" />
-              ) : (
-                <span>{cleanName.charAt(0)}</span>
-              )}
-            </div>
-            <div className="hero-info">
-              <div className="hero-greeting">{greeting},</div>
-              <div className="hero-name">{firstName} 👋</div>
-              <div className="hero-username">@{user.username}</div>
-            </div>
-            <div className="hero-actions">
-              <button
-                className="icon-btn hero-btn"
-                onClick={handleTestNotification}
-                title="Test Push Notification"
-              >
-                <Bell size={16} />
-              </button>
-              <button
-                className="icon-btn hero-btn"
-                onClick={() => fetchData(user.userId, false)}
-                title="Refresh"
-                disabled={refreshing || loading}
-              >
-                <span className={refreshing || loading ? 'spinner' : ''} style={refreshing || loading ? { width: 16, height: 16, borderWidth: 2 } : {}}>
-                  {!(refreshing || loading) && <RefreshCw size={16} />}
-                </span>
-              </button>
-              <button
-                className="icon-btn hero-btn"
-                onClick={handleLogout}
-                title="Logout"
-              >
-                <LogOut size={16} />
-              </button>
-            </div>
+      {/* Hero Header Card */}
+      <div className="hero-header stagger-item">
+        <div className="hero-header-bg" />
+        <div className="hero-header-content">
+          <div className="hero-avatar">
+            {user.userpictureurl ? (
+              <img src={user.userpictureurl} alt={cleanName} referrerPolicy="no-referrer" />
+            ) : (
+              <span>{cleanName.charAt(0)}</span>
+            )}
+          </div>
+          <div className="hero-info">
+            <div className="hero-greeting">{greeting},</div>
+            <div className="hero-name">{firstName} 👋</div>
+            <div className="hero-username">@{user.username}</div>
+          </div>
+          <div className="hero-actions">
+            <button
+              className="icon-btn hero-btn"
+              onClick={handleTestNotification}
+              title="Test Push Notification"
+            >
+              <Bell size={16} />
+            </button>
+            <button
+              className="icon-btn hero-btn"
+              onClick={() => fetchData(user.userId, false)}
+              title="Refresh"
+              disabled={refreshing || loading}
+            >
+              <span className={refreshing || loading ? 'spinner' : ''} style={refreshing || loading ? { width: 16, height: 16, borderWidth: 2 } : {}}>
+                {!(refreshing || loading) && <RefreshCw size={16} />}
+              </span>
+            </button>
+            <button
+              className="icon-btn hero-btn"
+              onClick={handleLogout}
+              title="Logout"
+            >
+              <LogOut size={16} />
+            </button>
           </div>
         </div>
+      </div>
 
+      <div className="container dashboard">
         {/* Notification Banner */}
         <div className="stagger-item">
           <NotificationBanner userId={user.userId} />

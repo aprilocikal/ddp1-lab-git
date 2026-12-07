@@ -264,7 +264,7 @@ function CoursePageInner() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', paddingBottom: '4rem' }}>
-      <div style={{ maxWidth: 480, margin: '0 auto', background: '#fff', minHeight: '100vh', position: 'relative' }}>
+      <div className="course-detail-shell">
       {/* Header */}
       <div style={{
         background: 'linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.4) 100%), url(/banner.webp) center 45% / cover no-repeat',

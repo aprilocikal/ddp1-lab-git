@@ -641,8 +641,9 @@ a:hover {
 /* --- Hero Header --- */
 .hero-header {
   position: relative;
-  margin: 0 -1rem 1.5rem;
-  padding: 1.5rem 1.25rem 1.75rem;
+  width: 100%;
+  margin: 0 0 1.5rem;
+  padding: 1.5rem 1rem 1.75rem;
   background:
     linear-gradient(to bottom, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.5) 100%),
     url('/banner.webp') center 45% / cover no-repeat;
@@ -663,6 +664,9 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 1rem;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
 }
 
 .hero-avatar {
@@ -1015,6 +1019,7 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
   box-shadow: var(--shadow-sm);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -1396,6 +1401,12 @@ a:hover {
 @media (min-width: 600px) {
   .notes-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .notes-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   }
 }
 
@@ -2733,6 +2744,10 @@ a:hover {
   }
 }
 
+.dashboard-content {
+  touch-action: pan-y;
+}
+
 /* Responsive Grid for Dashboard Courses & Events (Desktop Adaptation) */
 .courses-grid-responsive,
 .events-grid-responsive {
@@ -2741,26 +2756,45 @@ a:hover {
   gap: 0.75rem;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px), (orientation: landscape) and (min-width: 640px) {
   .container.dashboard {
-    max-width: 980px;
-    padding: 0 1.5rem;
+    max-width: 100%;
+    padding: 0 2rem;
   }
 
-  .courses-grid-responsive {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
+  .hero-header {
+    padding: 1.75rem 2rem 2rem;
   }
 
+  .hero-header-content {
+    max-width: 100%;
+  }
+
+  .courses-grid-responsive,
   .events-grid-responsive {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
     gap: 1rem;
   }
 
-  .courses-grid-responsive .course-card {
+  .courses-grid-responsive .course-card,
+  .events-grid-responsive .event-card {
     margin-bottom: 0;
+    min-width: 0;
+  }
+}
+
+.course-detail-shell {
+  background: #fff;
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  position: relative;
+}
+
+@media (min-width: 768px), (orientation: landscape) and (min-width: 640px) {
+  .course-detail-shell {
+    max-width: 100%;
   }
 }
 
@@ -3187,6 +3221,7 @@ a:hover {
   display: flex;
   align-items: flex-end;
   width: 100%;
+  max-width: 36px;
   flex: 1;
   overflow: hidden;
   background: #f1f5f9;
@@ -3223,7 +3258,7 @@ a:hover {
 
 @media (min-width: 768px) {
   .focus-content {
-    grid-template-columns: 1.2fr 1fr;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 2rem;
   }
 }
@@ -3361,6 +3396,7 @@ a:hover {
 }
 
 .planner-day {
+  min-width: 0;
   padding: 0.875rem;
   background: #f8fafc;
   border: 1px solid #eef2f7;
@@ -3470,7 +3506,13 @@ a:hover {
 
 @media (min-width: 768px) {
   .planner-days {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .planner-days {
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   }
 }
 
