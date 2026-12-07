@@ -40,38 +40,89 @@ export function ringkasFokus(events, sekarang = new Date()) {
 
   // Sorting dilakukan pada array hasil map, jadi urutan props asli tidak
   // berubah. Deadline yang sudah lewat tetap tampil paling atas.
-  const fokus = [...bertanggal]
-    .sort((a, b) => a.waktu - b.waktu)
-    .slice(0, 3)
+  const terurut = [...bertanggal].sort((a, b) => a.waktu - b.waktu);
+  const fokus = terurut.slice(0, 3).map((item) => item.event);
+
+  const daftarTerlambat = terurut
+    .filter((item) => item.waktu < waktuSekarang.getTime())
+    .map((item) => item.event);
+
+  const daftarHariIni = terurut
+    .filter(
+      (item) => item.waktu >= mulaiHariIni.getTime() &&
+                item.waktu < mulaiBesok.getTime()
+    )
+    .map((item) => item.event);
+
+  const daftarTujuhHari = terurut
+    .filter(
+      (item) => item.waktu >= mulaiHariIni.getTime() &&
+                item.waktu < akhirRentang.getTime()
+    )
     .map((item) => item.event);
 
   const bebanHarian = Array.from({ length: JUMLAH_HARI }, (_, index) => {
     const tanggal = tambahHari(mulaiHariIni, index);
     const batasBesok = tambahHari(tanggal, 1);
+    const eventsHari = terurut
+      .filter(
+        (item) => item.waktu >= tanggal.getTime() &&
+                  item.waktu < batasBesok.getTime()
+      )
+      .map((item) => item.event);
 
     return {
       tanggal,
-      jumlah: bertanggal.filter(
-        (item) => item.waktu >= tanggal.getTime() &&
-                  item.waktu < batasBesok.getTime()
-      ).length,
+      jumlah: eventsHari.length,
+      events: eventsHari,
     };
   });
 
   return {
     totalBelumSelesai: aktif.length,
-    terlambat: bertanggal.filter(
-      (item) => item.waktu < waktuSekarang.getTime()
-    ).length,
-    hariIni: bertanggal.filter(
-      (item) => item.waktu >= mulaiHariIni.getTime() &&
-                item.waktu < mulaiBesok.getTime()
-    ).length,
-    tujuhHari: bertanggal.filter(
-      (item) => item.waktu >= mulaiHariIni.getTime() &&
-                item.waktu < akhirRentang.getTime()
-    ).length,
+    terlambat: daftarTerlambat.length,
+    hariIni: daftarHariIni.length,
+    tujuhHari: daftarTujuhHari.length,
     fokus,
+    daftarHariIni,
+    daftarTujuhHari,
+    daftarTerlambat,
     bebanHarian,
   };
+}
+
+/**
+ * Bersihkan prefix/suffix tahun ajaran dan kode kelas pada nama mata kuliah.
+ */
+export function bersihkanNamaMatkul(nama) {
+  if (!nama || typeof nama !== 'string') return 'SCELE';
+  return (
+    nama
+      .replace(/^\[Reg\]\s*/i, '')
+      .replace(/^\d{4}[-/]\d{4}\s*(Gasal|Genap)?\s*/i, '')
+      .replace(/\s*(Gasal|Genap)\s*\d{4}[-/]\d{4}.*/i, '')
+      .replace(/\s*\([A-H,\s]+\)/i, '')
+      .trim() || nama || 'SCELE'
+  );
+}
+
+/**
+ * Bangun tautan langsung ke aktivitas atau halaman mata kuliah di SCELE.
+ */
+export function buatUrlScele(event) {
+  if (!event || typeof event !== 'object') return null;
+  if (event.url) return event.url;
+  if (event.action?.url) return event.action.url;
+
+  const base = 'https://scele.cs.ui.ac.id';
+  if (event.modulename === 'assign' && event.instance) {
+    return `${base}/mod/assign/view.php?id=${event.instance}`;
+  }
+  if (event.modulename === 'quiz' && event.instance) {
+    return `${base}/mod/quiz/view.php?id=${event.instance}`;
+  }
+  if (event.courseId) {
+    return `${base}/course/view.php?id=${event.courseId}`;
+  }
+  return null;
 }

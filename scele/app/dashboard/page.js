@@ -250,6 +250,48 @@ function DashboardContent() {
     }
   }
 
+  async function handleToggleEventDone(targetEvent, nextDone) {
+    if (!targetEvent) return;
+
+    // Update UI & cache seketika agar Fokus Hari Ini, Planner, dan daftar tugas sinkron
+    setEvents((prev) => {
+      const updated = prev.map((e) =>
+        e.id === targetEvent.id ? { ...e, isDone: nextDone } : e
+      );
+      try { localStorage.setItem('scele_events', JSON.stringify(updated)); } catch { /* ignore */ }
+      return updated;
+    });
+
+    const uid = user?.userId;
+    if (!uid) return;
+
+    fetch('/api/events/done', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: uid, eventId: targetEvent.id, isDone: nextDone }),
+    }).catch(() => {});
+
+    const url = targetEvent.url || (targetEvent.action && targetEvent.action.url) || '';
+    let cmid = null;
+    try {
+      if (url.includes('id=')) {
+        cmid = new URL(url).searchParams.get('id');
+      }
+    } catch { /* ignore */ }
+
+    if (cmid) {
+      try {
+        await fetch('/api/completion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: uid, cmid, completed: nextDone }),
+        });
+      } catch (err) {
+        console.error('Failed to sync completion to Moodle', err);
+      }
+    }
+  }
+
   function handleLogout() {
     localStorage.removeItem('scele_user');
     localStorage.removeItem('scele_courses');
@@ -362,6 +404,7 @@ function DashboardContent() {
             events={events}
             loading={loading}
             onLihatSemua={() => setActiveTab('events')}
+            onToggleDone={handleToggleEventDone}
           />
         </div>
 
@@ -410,7 +453,12 @@ function DashboardContent() {
               {events.length > 0 ? (
                 <div className="events-grid-responsive">
                   {events.map(event => (
-                    <EventCard key={event.id} event={event} userId={user.userId} />
+                    <EventCard
+                      key={event.id}
+                      event={event}
+                      userId={user.userId}
+                      onToggleDone={handleToggleEventDone}
+                    />
                   ))}
                 </div>
               ) : (

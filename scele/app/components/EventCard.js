@@ -25,7 +25,7 @@ function getSceleUrl(event) {
   return null;
 }
 
-export default function EventCard({ event, userId }) {
+export default function EventCard({ event, userId, onToggleDone }) {
   const [done, setDone] = useState(event.isDone || false);
 
   useEffect(() => {
@@ -39,6 +39,11 @@ export default function EventCard({ event, userId }) {
 
     // 1. Optimistic Local Update
     setDone(next);
+
+    if (onToggleDone) {
+      await onToggleDone(event, next);
+      return;
+    }
 
     // 2. Sync cross-device done status
     if (userId) {

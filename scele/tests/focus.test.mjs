@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ringkasFokus } from '../lib/focus.mjs';
+import {
+  ringkasFokus,
+  bersihkanNamaMatkul,
+  buatUrlScele,
+} from '../lib/focus.mjs';
 
 const SEKARANG = new Date(2026, 11, 4, 8, 0, 0);
 
@@ -68,4 +72,46 @@ test('data kosong atau bukan array aman ditampilkan', () => {
     assert.equal(hasil.bebanHarian.length, 7);
     assert.deepEqual(hasil.fokus, []);
   }
+});
+
+test('daftar terfilter per kategori dan per hari terisi akurat', () => {
+  const hasil = ringkasFokus([
+    event(1, new Date(2026, 11, 3, 23)), // terlambat
+    event(2, new Date(2026, 11, 4, 15)), // hari ini
+    event(3, new Date(2026, 11, 5, 10)), // besok (indeks 1)
+    event(4, new Date(2026, 11, 5, 18)), // besok (indeks 1)
+  ], SEKARANG);
+
+  assert.deepEqual(hasil.daftarTerlambat.map((e) => e.id), [1]);
+  assert.deepEqual(hasil.daftarHariIni.map((e) => e.id), [2]);
+  assert.deepEqual(hasil.daftarTujuhHari.map((e) => e.id), [2, 3, 4]);
+  assert.deepEqual(hasil.bebanHarian[0].events.map((e) => e.id), [2]);
+  assert.deepEqual(hasil.bebanHarian[1].events.map((e) => e.id), [3, 4]);
+  assert.deepEqual(hasil.bebanHarian[2].events, []);
+});
+
+test('bersihkanNamaMatkul dan buatUrlScele memformat data dengan benar', () => {
+  assert.equal(
+    bersihkanNamaMatkul('[Reg] 2026-2027 Gasal Pengantar Sistem Dijital (A,B,C)'),
+    'Pengantar Sistem Dijital'
+  );
+  assert.equal(
+    bersihkanNamaMatkul('[Reg] Kalkulus 1 (A,B,C,D,E,F,G,H) Gasal 2026/2027'),
+    'Kalkulus 1'
+  );
+  assert.equal(bersihkanNamaMatkul(''), 'SCELE');
+
+  assert.equal(
+    buatUrlScele({ modulename: 'assign', instance: 42 }),
+    'https://scele.cs.ui.ac.id/mod/assign/view.php?id=42'
+  );
+  assert.equal(
+    buatUrlScele({ modulename: 'quiz', instance: 99 }),
+    'https://scele.cs.ui.ac.id/mod/quiz/view.php?id=99'
+  );
+  assert.equal(
+    buatUrlScele({ url: 'https://scele.cs.ui.ac.id/custom' }),
+    'https://scele.cs.ui.ac.id/custom'
+  );
+  assert.equal(buatUrlScele({}), null);
 });
