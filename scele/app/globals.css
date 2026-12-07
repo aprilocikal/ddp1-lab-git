@@ -3392,11 +3392,14 @@ a:hover {
 
 .planner-days {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.875rem;
 }
 
 .planner-day {
   min-width: 0;
+  overflow: hidden;
   padding: 0.875rem;
   background: #f8fafc;
   border: 1px solid #eef2f7;
@@ -3427,6 +3430,8 @@ a:hover {
 
 .planner-sessions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.5rem;
 }
 
@@ -3434,6 +3439,9 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 0.625rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 0.625rem;
   background: #fff;
   border: 1px solid #eef2f7;
@@ -3444,6 +3452,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  flex-shrink: 0;
   color: var(--accent-blue);
   font-size: 0.75rem;
   font-weight: 700;
@@ -3474,6 +3483,8 @@ a:hover {
 }
 
 .planner-deadline {
+  flex-shrink: 0;
+  white-space: nowrap;
   max-width: 90px;
   text-align: right;
 }
@@ -3490,6 +3501,8 @@ a:hover {
 .planner-warning {
   display: flex;
   gap: 0.625rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin-top: 1rem;
   padding: 0.875rem;
   color: #b45309;
